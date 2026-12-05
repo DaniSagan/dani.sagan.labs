@@ -591,6 +591,7 @@ export const RANDOM_PAGE_ROUTES: readonly string[] = [
   "/tools/pi-decimals",
   "/tools/prime-decomposition",
   "/tools/probability-lab",
+  "/tools/sound-studio",
   "/tools/sun-position",
   "/tools/travel-planner",
   "/tools/vector-field"

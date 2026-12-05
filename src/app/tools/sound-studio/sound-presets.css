@@ -1,0 +1,32 @@
+.preset-library{--preset-accent:var(--glow);margin-bottom:1rem;padding:0;border:0}
+.preset-library h2{font:700 1.15rem/1.3 system-ui,sans-serif}
+.preset-player{padding:.75rem 1rem;margin:.55rem 0 .85rem;background:var(--panel);border:1px solid var(--edge);border-radius:.85rem}
+.studio .now-playing{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:.25rem .75rem;margin-bottom:.6rem}
+.preset-player progress{display:block;width:100%;height:.35rem;margin-top:.65rem;accent-color:var(--glow)}
+.preset-groups{display:flex;flex-wrap:wrap;gap:.35rem;margin-bottom:.65rem}
+.preset-groups button{font-size:.82rem}
+.preset-groups button[aria-pressed=true]{color:var(--label);border-color:var(--preset-accent);background:var(--panel)}
+.studio .landscape-note{margin:0 0 .65rem;color:var(--soft);font-size:.82rem}
+.preset-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:.5rem}
+.studio .preset-card{
+  display:grid;grid-template-columns:auto minmax(0,1fr);gap:.65rem;align-items:start;
+  min-height:100px;padding:.65rem;text-align:left;background:var(--panel);
+}
+.studio .preset-card:hover,.studio .preset-card.selected{border-color:var(--preset-accent);color:var(--label)}
+.preset-play{
+  display:grid;place-items:center;width:1.9rem;height:1.9rem;flex:none;border-radius:50%;
+  background:color-mix(in srgb,var(--preset-accent) 16%,var(--panel));color:var(--preset-accent);font-size:.72rem;
+}
+.preset-card.selected .preset-play,.preset-card:hover .preset-play{background:var(--preset-accent);color:#171a2a}
+.preset-copy{display:grid;gap:.15rem;min-width:0}
+.preset-copy strong{line-height:1.22}
+.preset-copy > span{color:var(--soft);font-size:.76rem;line-height:1.38}
+.preset-copy small{display:block;margin-top:.24rem;color:var(--preset-accent);font-size:.71rem;font-weight:650}
+.mix-settings{margin:.75rem 0;border:1px solid var(--edge);border-radius:.8rem;padding:0 .9rem;background:var(--panel)}
+.mix-settings > summary{cursor:pointer;min-height:44px;padding:.62rem 0;font-weight:680}
+.mix-settings[open] > summary{border-bottom:1px solid var(--edge)}
+@media(max-width:520px){
+  .preset-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .preset-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .studio .preset-card{grid-template-columns:minmax(0,1fr);gap:.38rem;padding:.52rem}
+}

@@ -1,0 +1,192 @@
+<div class="studio" [class.night]="night">
+  <header class="studio-header">
+    <div>
+      <h1>Estudio sonoro</h1>
+      <p>Elige un sonido y escúchalo al instante. Si quieres crear tu propia mezcla, abre los ajustes.</p>
+    </div>
+    <button class="night-button" type="button" [attr.aria-pressed]="night" (click)="toggleNight()">Modo nocturno</button>
+  </header>
+
+  <section class="preset-library" aria-labelledby="sound-examples" [style.--preset-accent]="night ? null : presetGroup.accent">
+    <h2 id="sound-examples">Ejemplos para escuchar</h2>
+    <div class="preset-player">
+      <p class="now-playing" role="status">
+        <strong>{{ selectedPreset?.label || 'Mezcla personalizada' }}</strong>
+        <span class="signal" [class.active]="state === 'playing'">{{ status }}</span>
+      </p>
+      <div class="transport">
+        <button class="play" type="button" (click)="togglePlayback()" [disabled]="!tracks.length">
+          <span aria-hidden="true">{{ state === 'idle' ? '▶' : '■' }}</span>
+          {{ state === 'idle' ? 'Reproducir' : state === 'loading' ? 'Cancelar' : 'Detener' }}
+        </button>
+        <label class="volume">
+          <span>Volumen general <output>{{ master }} %</output></span>
+          <input type="range" min="0" max="100" [ngModel]="master" (ngModelChange)="setMaster($event)" aria-label="Volumen general">
+        </label>
+        <div class="time-display">
+          <span>{{ minutes ? 'Tiempo restante' : 'Reproducción continua' }}</span>
+          <strong>{{ countdown }}</strong>
+        </div>
+      </div>
+      <progress *ngIf="minutes" [value]="progress" max="1" aria-label="Progreso del temporizador"></progress>
+    </div>
+    <p class="error" role="alert" *ngIf="error">{{ error }}</p>
+    <div class="preset-groups" role="group" aria-label="Categorías de ejemplos">
+      <button *ngFor="let group of presetGroups" type="button" [attr.aria-pressed]="group === presetGroup"
+        (click)="presetGroup = group">{{ group.label }}</button>
+    </div>
+    <p class="landscape-note" *ngIf="presetGroup.id === 'landscapes'">Sonidos sintetizados con variaciones de intensidad, gotas y llamadas espaciadas.</p>
+    <div class="preset-grid">
+      <button *ngFor="let preset of presetGroup.presets; index as index" type="button" class="preset-card"
+        [class.selected]="preset === selectedPreset" (click)="playPreset(preset)"
+        [attr.aria-label]="(preset === selectedPreset && state !== 'idle' ? 'Detener ' : 'Reproducir ') + preset.label"
+        [attr.aria-describedby]="'sound-example-' + presetGroup.id + '-' + index">
+        <span class="preset-play" aria-hidden="true">{{ preset === selectedPreset && state !== 'idle' ? '■' : '▶' }}</span>
+        <span class="preset-copy">
+          <strong>{{ preset.label }}</strong>
+          <span [id]="'sound-example-' + presetGroup.id + '-' + index">
+            {{ preset.description }}
+            <small>{{ preset.minutes ? preset.minutes + ' min' : 'Continuo' }}</small>
+          </span>
+        </span>
+      </button>
+    </div>
+  </section>
+
+  <section class="monitor" aria-labelledby="sound-monitor">
+    <div class="monitor-header">
+      <div>
+        <h2 id="sound-monitor">Monitor de la mezcla</h2>
+      </div>
+      <div class="segmented" role="group" aria-label="Vista del monitor">
+        <button type="button" (click)="setMode('spectrum')" [attr.aria-pressed]="mode === 'spectrum'">Espectro</button>
+        <button type="button" (click)="setMode('waveform')" [attr.aria-pressed]="mode === 'waveform'">Forma de onda</button>
+      </div>
+    </div>
+    <div class="plot">
+      <div class="y-axis" aria-hidden="true">
+        <ng-container *ngIf="mode === 'spectrum'; else amplitudeLabels">
+          <span *ngFor="let level of levels">{{ level }}</span>
+        </ng-container>
+        <ng-template #amplitudeLabels><span>+</span><span>0</span><span>−</span></ng-template>
+        <small>{{ mode === 'spectrum' ? 'dBFS' : '×4' }}</small>
+      </div>
+      <div class="scope">
+        <canvas #scope aria-hidden="true"></canvas>
+        <div class="scope-caption" *ngIf="night || state !== 'playing'">
+          {{ night ? 'Monitor atenuado' : state === 'loading' ? 'Preparando el audio…' : 'Reproduce la mezcla para ver la señal' }}
+        </div>
+        <div class="scope-caption reduced-caption" *ngIf="!night && state === 'playing'">Animación reducida por tu dispositivo</div>
+        <div class="x-axis" aria-hidden="true">
+          <ng-container *ngIf="mode === 'spectrum'; else timeLabels">
+            <span *ngFor="let tick of ticks; first as first; last as last" [class.first]="first" [class.last]="last"
+              [style.left.%]="position(tick.value) * 100">{{ tick.label }}{{ last ? ' Hz' : '' }}</span>
+          </ng-container>
+          <ng-template #timeLabels><span class="first">0</span><span class="last" style="left:100%">1024 muestras</span></ng-template>
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+  <details class="mix-settings">
+    <summary>Ajustar mezcla y temporizador</summary>
+    <section class="session" aria-label="Temporizador">
+      <div class="timing">
+        <label>Duración (min)
+          <input type="number" min="0" max="720" step="0.1" [value]="minutes" (change)="setDuration($any($event.target))">
+          <small>0 para modo continuo</small>
+        </label>
+        <label>Apagado gradual (s)
+          <input type="number" min="0" max="300" step="1" [value]="fade" (change)="setFade($any($event.target))">
+          <small>Hasta la mitad de la sesión</small>
+        </label>
+      </div>
+    </section>
+
+    <section class="mixer" aria-labelledby="sound-mixer">
+      <div class="mixer-header">
+        <div><h2 id="sound-mixer">Mezclador</h2><p>{{ tracks.length }} de {{ maxTracks }} pistas</p></div>
+        <div class="add-actions">
+          <button type="button" (click)="add('white')" [disabled]="tracks.length >= maxTracks">+ Ruido</button>
+          <button type="button" (click)="add('sine')" [disabled]="tracks.length >= maxTracks">+ Tono</button>
+        </div>
+      </div>
+      <p *ngIf="!tracks.length">Añade una pista o carga una mezcla para empezar.</p>
+      <div class="track-grid">
+        <fieldset class="track" *ngFor="let track of tracks; index as index; trackBy: trackId"
+          [style.--channel]="broadband.get(track.sound)?.color || '#a6b0ff'">
+          <legend><span class="channel-dot" aria-hidden="true"></span>Pista {{ index + 1 }}</legend>
+          <label class="source">Fuente
+            <select [ngModel]="track.sound" (ngModelChange)="updateTrack(track.id, { sound: $event })">
+              <optgroup label="Ruidos de colores">
+                <option *ngFor="let item of noises" [value]="item.id">{{ item.label }}</option>
+              </optgroup>
+              <optgroup label="Sonidos naturales sintetizados">
+                <option *ngFor="let item of nature" [value]="item.id">{{ item.label }}</option>
+              </optgroup>
+              <optgroup label="Formas de onda">
+                <option *ngFor="let item of waves" [value]="item.id">{{ item.label }}</option>
+              </optgroup>
+            </select>
+          </label>
+          <p class="source-detail">{{ broadband.get(track.sound)?.detail || 'Oscilador periódico' }}</p>
+          <div class="channel-actions">
+            <button type="button" [attr.aria-pressed]="track.mute" (click)="updateTrack(track.id, { mute: !track.mute })">Silenciar</button>
+            <button type="button" [attr.aria-pressed]="track.solo" (click)="updateTrack(track.id, { solo: !track.solo })">Solo</button>
+            <button class="remove" type="button" (click)="remove(track.id)" [attr.aria-label]="'Quitar pista ' + (index + 1)">Quitar</button>
+          </div>
+          <label class="fader"><span>Nivel <output>{{ track.level }} %</output></span>
+            <input type="range" min="0" max="100" [ngModel]="track.level" (ngModelChange)="updateTrack(track.id, { level: $event })">
+          </label>
+          <label class="fader"><span>Panorámica
+            <output>{{ track.pan < 0 ? 'Izq. ' + (-track.pan) : track.pan > 0 ? 'Der. ' + track.pan : 'Centro' }}</output></span>
+            <input type="range" min="-100" max="100" [ngModel]="track.pan" (ngModelChange)="updateTrack(track.id, { pan: $event })">
+          </label>
+          <div class="band" *ngIf="broadband.has(track.sound) && track.sound !== 'black'">
+            <label>Corte inferior (Hz)
+              <input type="number" min="20" [max]="track.high - 1" [value]="track.low" (change)="setFrequency(track, 'low', $any($event.target))">
+            </label>
+            <label>Corte superior (Hz)
+              <input type="number" [min]="track.low + 1" max="20000" [value]="track.high" (change)="setFrequency(track, 'high', $any($event.target))">
+            </label>
+          </div>
+          <label class="fader" *ngIf="track.sound === 'slope'"><span>Pendiente β <output>{{ track.slope }}</output></span>
+            <input type="range" min="-4" max="4" step=".25" [ngModel]="track.slope" (ngModelChange)="updateTrack(track.id, { slope: $event })">
+          </label>
+          <div class="tuning" *ngIf="!broadband.has(track.sound)">
+            <label>Frecuencia (Hz)
+              <input type="number" min="20" max="20000" [value]="track.frequency" (change)="setFrequency(track, 'frequency', $any($event.target))">
+            </label>
+            <input type="range" min="0" max="1000" [ngModel]="position(track.frequency) * 1000"
+              [attr.aria-valuetext]="track.frequency + ' Hz'" (ngModelChange)="tune(track, $event)" aria-label="Afinación del oscilador">
+          </div>
+          <label class="fader" *ngIf="track.sound === 'pulse'"><span>Ancho de pulso <output>{{ track.duty }} %</output></span>
+            <input type="range" min="5" max="95" [ngModel]="track.duty" (ngModelChange)="updateTrack(track.id, { duty: $event })">
+          </label>
+          <details *ngIf="track.sound === 'additive'">
+            <summary>Editar armónicos</summary>
+            <label class="fader" *ngFor="let harmonic of track.harmonics; index as h; trackBy: harmonicIndex">
+              <span>Armónico {{ h + 1 }} <output>{{ harmonic }}</output></span>
+              <input type="range" min="-1" max="1" step=".05" [ngModel]="harmonic" (ngModelChange)="setHarmonic(track, h, $event)">
+            </label>
+        </details>
+      </fieldset>
+    </div>
+  </section>
+
+  </details>
+
+  <div class="notes">
+    <section>
+      <h2>Escuchar antes de dormir</h2>
+      <p>Empieza con el volumen bajo. Prueba «Antes de dormir» y ajusta cuánto tiempo quieres escuchar la mezcla. El modo nocturno atenúa el estudio y deja el monitor en reposo.</p>
+      <p>La evidencia sobre si el ruido continuo mejora el sueño es muy incierta. En un estudio de laboratorio, el ruido rosa continuo redujo el sueño REM. El navegador o el sistema pueden interrumpir el audio al bloquear la pantalla. <a href="https://pubmed.ncbi.nlm.nih.gov/33007706/">Revisión de Riedy y colaboradores</a> · <a href="https://pubmed.ncbi.nlm.nih.gov/41627391/">Estudio de Basner y colaboradores</a>.</p>
+    </section>
+    <section>
+      <h2>Del oído al espectro</h2>
+      <p>En los ruidos de potencia fᵝ, β = 0 es blanco, −1 rosa, −2 marrón, +1 azul y +2 violeta. El gris invierte de forma limitada la ponderación A. Aquí el verde concentra energía cerca de 500 Hz, el naranja abre huecos alrededor de las notas del temperamento igual y el negro representa silencio. Esos tres nombres también tienen otros usos. <a href="https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote1286.pdf#page=29">Ponderación A (NIST)</a> · <a href="https://catalogimages.wiley.com/images/db/pdf/9781786309242.excerpt.pdf#page=63">Síntesis sonora (Wiley)</a>.</p>
+      <p>Los ruidos de colores se sintetizan en estéreo en bucles de unos 11 segundos a 48 kHz. Los paisajes naturales combinan capas de 48 segundos. Para ver los armónicos, compara la sinusoide con el diente de sierra a la misma frecuencia. <a routerLink="/articles/fourier-series">Series de Fourier</a> · <a routerLink="/articles/fourier-transform">Transformada de Fourier</a>.</p>
+    </section>
+  </div>
+</div>

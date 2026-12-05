@@ -25,6 +25,7 @@ export class ToolsHomeComponent {
       title: 'Calcular y experimentar',
       description: 'Pon a prueba una idea, modifica los datos y observa el resultado.',
       tools: [
+        { route: 'sound-studio', name: 'Estudio sonoro', symbol: 'fᵝ', description: 'Mezcla ruidos de colores y ondas, explora su espectro y programa un apagado gradual.' },
         { route: 'linear-algebra', name: 'Álgebra lineal', symbol: 'Ax=b', description: 'Resuelve sistemas, trabaja con fracciones exactas y visualiza transformaciones del plano.' },
         { route: 'probability-lab', name: 'Probabilidad y estadística', symbol: 'P(A)', description: 'Explora distribuciones, simula experimentos y contrasta tus predicciones con los datos.' },
         { route: 'prime-decomposition', name: 'Factorización en primos', symbol: 'pⁿ', description: 'Descompón números enteros en factores primos y examina su estructura.' },
@@ -41,4 +42,5 @@ export class ToolsHomeComponent {
       ],
     },
   ];
+  readonly toolCount = this.groups.reduce((total, group) => total + group.tools.length, 0);
 }
