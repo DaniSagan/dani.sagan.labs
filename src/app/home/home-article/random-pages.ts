@@ -588,6 +588,7 @@ export const RANDOM_PAGE_ROUTES: readonly string[] = [
   "/tools/interior-planner",
   "/tools/latex-editor",
   "/tools/linear-algebra",
+  "/tools/nearby-services",
   "/tools/pi-decimals",
   "/tools/prime-decomposition",
   "/tools/probability-lab",

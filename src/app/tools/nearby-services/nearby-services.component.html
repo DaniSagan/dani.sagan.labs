@@ -1,0 +1,126 @@
+<div class="nearby">
+  <header class="nearby-header">
+    <div>
+      <h1>Servicios cerca de ti</h1>
+      <p>Marca un punto y descubre qué hay alrededor. Compara los lugares de OpenStreetMap por su distancia en línea recta.</p>
+    </div>
+    <a class="provider" href="https://www.openstreetmap.org/copyright">Datos de OpenStreetMap</a>
+  </header>
+
+  <form class="search-panel" (ngSubmit)="search()" novalidate>
+    <div class="search-fields">
+      <label>Tipo de servicio
+        <select name="category" [ngModel]="category" (ngModelChange)="setCategory($event)">
+          <optgroup *ngFor="let group of groups" [label]="group.label">
+            <option *ngFor="let option of group.categories" [ngValue]="option">{{ option.label }}</option>
+          </optgroup>
+        </select>
+      </label>
+      <label>Radio (m)
+        <input type="number" inputmode="numeric" name="radius" [ngModel]="radius" (ngModelChange)="setRadius($event)"
+          [min]="minRadius" [max]="maxRadius" step="1">
+      </label>
+      <button class="primary" type="submit" [disabled]="searching">{{ searching ? 'Buscando…' : 'Buscar servicios' }}</button>
+    </div>
+    <div class="quick-controls">
+      <div class="quick-row" role="group" aria-label="Servicios frecuentes">
+        <button *ngFor="let option of quickCategories" type="button" class="chip" [attr.aria-pressed]="category === option"
+          (click)="setCategory(option)"><span aria-hidden="true">{{ option.icon }}</span> {{ option.label === 'Todo tipo de tiendas' ? 'Tiendas' : option.label }}</button>
+      </div>
+      <div class="quick-row radius-row" role="group" aria-label="Radios frecuentes">
+        <button *ngFor="let option of radiusOptions" type="button" class="chip" [attr.aria-pressed]="radius === option"
+          (click)="setRadius(option)">{{ distance(option) }}</button>
+      </div>
+    </div>
+    <div class="origin-controls">
+      <button type="button" class="location-button" [disabled]="locating" (click)="locate()">
+        <span aria-hidden="true">⌖</span> {{ locating ? 'Localizando…' : 'Mi ubicación' }}
+      </button>
+      <button type="button" (click)="useMapCentre()">Usar centro del mapa</button>
+      <details>
+        <summary>Coordenadas del punto</summary>
+        <div class="coordinates">
+          <label>Latitud
+            <input type="number" inputmode="decimal" name="latitude" [(ngModel)]="latitude" (ngModelChange)="editCoordinates()"
+              [min]="-maxLatitude" [max]="maxLatitude" step="any">
+          </label>
+          <label>Longitud
+            <input type="number" inputmode="decimal" name="longitude" [(ngModel)]="longitude" (ngModelChange)="editCoordinates()"
+              min="-180" max="180" step="any">
+          </label>
+        </div>
+      </details>
+    </div>
+    <p *ngIf="locationMessage" class="location-status" role="status">{{ locationMessage }}</p>
+  </form>
+
+  <p *ngIf="error" class="error" role="alert">{{ error }}</p>
+
+  <div class="workspace">
+    <section class="map-panel" aria-labelledby="nearby-map">
+      <header class="panel-top">
+        <div><h2 id="nearby-map">Mapa de la zona</h2><p>Toca el mapa o arrastra el punto para cambiar el origen.</p></div>
+        <button type="button" (click)="fitArea()">Ver radio</button>
+      </header>
+      <div class="map-stage">
+        <div #map class="map" role="region" aria-label="Mapa interactivo de OpenStreetMap" tabindex="0"></div>
+        <p *ngIf="tileError" class="tile-error">Hay teselas del mapa sin cargar. Puedes seguir usando la lista y las coordenadas.</p>
+      </div>
+      <div class="map-footer">
+        <span><i class="legend-origin" aria-hidden="true"></i> Punto de búsqueda</span>
+        <span><i class="legend-pin" aria-hidden="true"></i> Servicio encontrado</span>
+        <span class="coordinates-label">{{ point.lat | number:'1.4-6' }}, {{ point.lon | number:'1.4-6' }}</span>
+      </div>
+    </section>
+
+    <section class="results" aria-labelledby="nearby-results" [attr.aria-busy]="searching">
+      <header class="panel-top">
+        <div><h2 id="nearby-results">Resultados</h2><p>De menor a mayor distancia</p></div>
+        <span class="result-count" *ngIf="searched">{{ places.length }}</span>
+      </header>
+      <div #resultList class="result-list">
+        <div class="result-message" *ngIf="searching" role="status">
+          <strong>Buscando {{ category.label.toLowerCase() }}</strong>
+          <p>Consultando OpenStreetMap en el radio seleccionado.</p>
+          <button type="button" (click)="cancel()">Cancelar</button>
+        </div>
+        <div class="result-message" *ngIf="!searching && !searched">
+          <strong>{{ error ? 'Consulta sin resultados' : '¿Qué hay cerca?' }}</strong>
+          <p>Elige el punto y el tipo de servicio. Pulsa «Buscar servicios» para ver los lugares.</p>
+        </div>
+        <div class="result-message" *ngIf="searched && places.length === 0" role="status">
+          <strong>No se encontraron lugares</strong>
+          <p>Prueba con un radio mayor, otra categoría o un punto distinto.</p>
+        </div>
+        <ol *ngIf="places.length" aria-label="Servicios ordenados por distancia">
+          <li *ngFor="let place of visiblePlaces" [class.selected]="selected === place">
+            <button type="button" class="result-button" [attr.aria-pressed]="selected === place" (click)="select(place)">
+              <span class="result-icon" aria-hidden="true">{{ category.icon }}</span>
+              <span class="result-name"><strong>{{ place.name }}</strong><small *ngIf="place.address">{{ place.address }}</small></span>
+              <span class="distance">{{ distance(place.distance) }}</span>
+            </button>
+            <div *ngIf="selected === place" class="place-details">
+              <p *ngIf="place.hours"><strong>Horario registrado</strong> {{ place.hours }}</p>
+              <div class="place-actions">
+                <button type="button" (click)="goToMap()">Ver en el mapa</button>
+                <a [href]="place.osmUrl" target="_blank" rel="noopener noreferrer">Abrir en OSM ↗</a>
+                <a *ngIf="place.website" [href]="place.website" target="_blank" rel="noopener noreferrer">Sitio web ↗</a>
+              </div>
+            </div>
+          </li>
+        </ol>
+      </div>
+      <div *ngIf="pageCount > 1" class="pagination">
+        <button type="button" [disabled]="page === 0" (click)="changePage(page - 1)">Anterior</button>
+        <span aria-live="polite">{{ page + 1 }} / {{ pageCount }}</span>
+        <button type="button" [disabled]="page + 1 >= pageCount" (click)="changePage(page + 1)">Siguiente</button>
+      </div>
+      <p class="sr-only" aria-live="polite" *ngIf="searched && places.length">{{ places.length }} lugares encontrados.</p>
+    </section>
+  </div>
+
+  <footer class="nearby-note">
+    <p>La cobertura depende de los datos registrados en OpenStreetMap. Para edificios y áreas se usa su centro geométrico. Al buscar se envía al proveedor un rectángulo que abarca el radio elegido. <a href="https://postpass.geofabrik.de/">Postpass de Geofabrik</a> · <a href="https://www.openstreetmap.org/copyright">Licencia ODbL</a>.</p>
+    <p>Organiza tus paradas en el <a routerLink="/tools/travel-planner">Planificador de viajes</a> o consulta cómo se calcula la distancia sobre la Tierra en <a routerLink="/articles/spherical-trigonometry">Trigonometría esférica</a>.</p>
+  </footer>
+</div>

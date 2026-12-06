@@ -22,7 +22,8 @@ const routes: Routes = [
       { path: 'linear-algebra', loadComponent: () => import('./linear-algebra/linear-algebra.component').then(m => m.LinearAlgebraComponent) },
       { path: 'probability-lab', loadComponent: () => import('./probability-lab/probability-lab.component').then(m => m.ProbabilityLabComponent) },
       { path: 'sun-position', component: SunPositionComponent },
-      { path: 'travel-planner', component: TravelPlannerComponent }
+      { path: 'travel-planner', component: TravelPlannerComponent },
+      { path: 'nearby-services', title: 'Servicios cerca de ti · DaniSagan Labs', loadComponent: () => import('./nearby-services/nearby-services.component').then(m => m.NearbyServicesComponent) }
     ]
   }
 ];

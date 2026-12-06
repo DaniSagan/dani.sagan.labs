@@ -161,7 +161,9 @@
               <div class="card-actions"><button type="button" class="edit-button"
                   (click)="startEditing(activity)">Editar</button><a
                   *ngIf="activity.latitude !== null && activity.longitude !== null" [href]="directions(activity)"
-                  target="_blank" rel="noopener noreferrer">Ver ubicación ↗</a><button type="button"
+                  target="_blank" rel="noopener noreferrer">Ver ubicación ↗</a>
+                <a *ngIf="activity.latitude !== null && activity.longitude !== null" routerLink="/tools/nearby-services"
+                  [queryParams]="{ lat: activity.latitude, lon: activity.longitude }">Servicios cerca</a><button type="button"
                   class="delete-button" (click)="removeActivity(activity.id)"
                   [attr.aria-label]="'Eliminar ' + activity.title">Eliminar</button></div>
             </div>

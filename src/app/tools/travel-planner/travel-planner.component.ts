@@ -1,6 +1,7 @@
 import { AfterViewInit, Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { A11yModule } from '@angular/cdk/a11y';
 import * as L from 'leaflet';
 
@@ -51,7 +52,7 @@ interface SavedTravelDraft {
 @Component({
   selector: 'app-travel-planner',
   standalone: true,
-  imports: [CommonModule, FormsModule, A11yModule],
+  imports: [CommonModule, FormsModule, A11yModule, RouterLink],
   templateUrl: './travel-planner.component.html',
   styleUrls: ['./travel-planner.component.css'],
 })
