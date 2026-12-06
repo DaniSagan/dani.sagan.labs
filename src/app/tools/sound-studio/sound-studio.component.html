@@ -29,6 +29,9 @@
         </div>
       </div>
       <progress *ngIf="minutes" [value]="progress" max="1" aria-label="Progreso del temporizador"></progress>
+      <small *ngIf="state === 'playing' && screenWakeState !== 'idle'">
+        {{ screenWakeState === 'active' ? 'Pantalla activa durante la reproducción' : 'El navegador no pudo mantener la pantalla activa' }}
+      </small>
     </div>
     <p class="error" role="alert" *ngIf="error">{{ error }}</p>
     <div class="preset-groups" role="group" aria-label="Categorías de ejemplos">
@@ -181,7 +184,7 @@
     <section>
       <h2>Escuchar antes de dormir</h2>
       <p>Empieza con el volumen bajo. Prueba «Antes de dormir» y ajusta cuánto tiempo quieres escuchar la mezcla. El modo nocturno atenúa el estudio y deja el monitor en reposo.</p>
-      <p>La evidencia sobre si el ruido continuo mejora el sueño es muy incierta. En un estudio de laboratorio, el ruido rosa continuo redujo el sueño REM. El navegador o el sistema pueden interrumpir el audio al bloquear la pantalla. <a href="https://pubmed.ncbi.nlm.nih.gov/33007706/">Revisión de Riedy y colaboradores</a> · <a href="https://pubmed.ncbi.nlm.nih.gov/41627391/">Estudio de Basner y colaboradores</a>.</p>
+      <p>La evidencia sobre si el ruido continuo mejora el sueño es muy incierta. En un estudio de laboratorio, el ruido rosa continuo redujo el sueño REM. El navegador puede interrumpir el audio si bloqueas el móvil manualmente o dejas la pestaña en segundo plano. <a href="https://pubmed.ncbi.nlm.nih.gov/33007706/">Revisión de Riedy y colaboradores</a> · <a href="https://pubmed.ncbi.nlm.nih.gov/41627391/">Estudio de Basner y colaboradores</a>.</p>
     </section>
     <section>
       <h2>Del oído al espectro</h2>

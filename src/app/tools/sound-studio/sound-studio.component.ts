@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { AfterViewInit, Component, ElementRef, NgZone, OnDestroy, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, HostListener, NgZone, OnDestroy, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { SoundDisplay, DisplayMode, FREQUENCY_TICKS, LEVEL_TICKS, frequencyPosition } from './sound-display';
@@ -40,7 +40,10 @@ export class SoundStudioComponent implements AfterViewInit, OnDestroy {
   error = '';
   countdown = this.formatTime(this.minutes * 60);
   progress = 0;
+  screenWakeState: 'idle' | 'active' | 'unavailable' = 'idle';
   private engine?: SoundEngine;
+  private screenWakeLock?: WakeLockSentinel;
+  private requestingScreenWakeLock = false;
   private revision = 0;
   private frame = 0;
   private clock = 0;
@@ -66,6 +69,17 @@ export class SoundStudioComponent implements AfterViewInit, OnDestroy {
     clearInterval(this.clock);
     this.engine?.close(true);
     this.engine = undefined;
+    this.releaseScreenWakeLock();
+  }
+
+  @HostListener('document:visibilitychange')
+  onVisibilityChange(): void {
+    if (document.visibilityState !== 'visible') {
+      this.releaseScreenWakeLock();
+    } else if (this.state === 'playing') {
+      this.refreshClock();
+      void this.keepScreenAwake();
+    }
   }
 
   togglePlayback(): void {
@@ -93,6 +107,7 @@ export class SoundStudioComponent implements AfterViewInit, OnDestroy {
     this.engine?.close();
     this.engine = undefined;
     this.state = 'idle';
+    this.releaseScreenWakeLock();
     this.status = message;
     cancelAnimationFrame(this.frame);
     this.progress = finished ? 1 : 0;
@@ -208,6 +223,7 @@ export class SoundStudioComponent implements AfterViewInit, OnDestroy {
         engine.begin(this.minutes * 60, this.fade);
         this.state = 'playing';
         this.status = 'En reproducción';
+        void this.keepScreenAwake();
         this.animate();
         this.refreshClock();
       }
@@ -219,6 +235,49 @@ export class SoundStudioComponent implements AfterViewInit, OnDestroy {
   private playbackError(): void {
     this.stop('Audio no disponible');
     this.error = 'No se pudo iniciar o actualizar el audio. Vuelve a pulsar Reproducir para reintentarlo.';
+  }
+
+  private get shouldKeepScreenAwake(): boolean {
+    return !!this.engine && this.state === 'playing' && document.visibilityState === 'visible';
+  }
+
+  private async keepScreenAwake(): Promise<void> {
+    if (!this.shouldKeepScreenAwake || this.requestingScreenWakeLock || this.screenWakeLock) return;
+    if (!navigator.wakeLock) {
+      this.screenWakeState = 'unavailable';
+      return;
+    }
+
+    this.requestingScreenWakeLock = true;
+    try {
+      const lock = await navigator.wakeLock.request('screen');
+      if (!this.shouldKeepScreenAwake) {
+        void lock.release().catch(() => undefined);
+        return;
+      }
+      if (lock.released) {
+        this.screenWakeState = 'unavailable';
+        return;
+      }
+      this.screenWakeLock = lock;
+      this.screenWakeState = 'active';
+      lock.addEventListener('release', () => {
+        if (this.screenWakeLock !== lock) return;
+        this.screenWakeLock = undefined;
+        this.screenWakeState = this.shouldKeepScreenAwake ? 'unavailable' : 'idle';
+      }, { once: true });
+    } catch {
+      if (this.shouldKeepScreenAwake) this.screenWakeState = 'unavailable';
+    } finally {
+      this.requestingScreenWakeLock = false;
+    }
+  }
+
+  private releaseScreenWakeLock(): void {
+    const lock = this.screenWakeLock;
+    this.screenWakeLock = undefined;
+    this.screenWakeState = 'idle';
+    if (lock && !lock.released) void lock.release().catch(() => undefined);
   }
 
   private updateTimer(): void {
