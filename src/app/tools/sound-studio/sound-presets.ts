@@ -1,7 +1,7 @@
 import { Track } from './sound-model';
 
 type PresetTrack = Pick<Track, 'sound' | 'level'> &
-  Partial<Pick<Track, 'frequency' | 'low' | 'high' | 'pan' | 'slope' | 'duty' | 'harmonics'>>;
+  Partial<Pick<Track, 'frequency' | 'low' | 'high' | 'pan' | 'slope' | 'duty' | 'harmonics' | 'detail'>>;
 
 export interface SoundPreset {
   label: string;
@@ -37,7 +37,7 @@ export const SOUND_PRESETS: readonly PresetGroup[] = [
     ],
   },
   {
-    id: 'landscapes', label: 'Paisajes naturales', accent: '#a9dfbf',
+    id: 'forest', label: 'Bosque y montaña', accent: '#a9dfbf',
     presets: [
       { label: 'Brisa entre hojas', description: 'Ráfagas ligeras y hojas que crujen suavemente.', minutes: 25, fade: 60,
         tracks: [{ sound: 'breeze', level: 76 }, { sound: 'leaves', level: 53, high: 4700 }] },
@@ -45,15 +45,46 @@ export const SOUND_PRESETS: readonly PresetGroup[] = [
         tracks: [{ sound: 'wind', level: 79, high: 2300 }, { sound: 'breeze', level: 38, pan: -18 }] },
       { label: 'Pinar de altura', description: 'Viento lejano, hojas y llamadas de pájaros espaciadas.', minutes: 30, fade: 90,
         tracks: [{ sound: 'wind', level: 64, high: 1800 }, { sound: 'leaves', level: 44, pan: -20 },
-          { sound: 'birds', level: 35, pan: 22 }] },
+          { sound: 'birds', level: 35, pan: 22, detail: true }] },
+      { label: 'Bosque al amanecer', description: 'Pájaros intermitentes, hojas y una brisa tranquila.', minutes: 25, fade: 70,
+        tracks: [{ sound: 'birds', level: 56, detail: true }, { sound: 'leaves', level: 56, high: 4600 }, { sound: 'breeze', level: 47 }] },
+      { label: 'Bosque de noche', description: 'Grillos espaciados con un rumor suave de hojas.', minutes: 45, fade: 150,
+        tracks: [{ sound: 'crickets', level: 57, detail: true }, { sound: 'leaves', level: 56, high: 2400 }, { sound: 'breeze', level: 44 }] },
+      { label: 'Viento en las copas del pinar', description: 'Ráfagas en las copas y agujas que se rozan.', minutes: 30, fade: 90,
+        tracks: [{ sound: 'wind', level: 68, low: 95, high: 2500 }, { sound: 'leaves', level: 59, high: 3100, detail: true }] },
+    ],
+  },
+  {
+    id: 'rain', label: 'Lluvia y gotas', accent: '#a8c6f7',
+    presets: [
+      { label: 'Lluvia en la tienda', description: 'Un roce de lluvia y gotas blandas sobre la lona.', minutes: 35, fade: 90,
+        tracks: [{ sound: 'rain', level: 66, high: 3700 }, { sound: 'canvas-rain', level: 79, high: 3100, detail: true }] },
+      { label: 'Lluvia sobre el tejado', description: 'Una cortina de agua con golpes secos y resonantes.', minutes: 40, fade: 110,
+        tracks: [{ sound: 'rain', level: 68, high: 4200 }, { sound: 'roof-rain', level: 77, detail: true }] },
+      { label: 'Lluvia en el coche aparcado', description: 'Gotas amortiguadas en el techo y un siseo exterior.', minutes: 30, fade: 80,
+        tracks: [{ sound: 'rain', level: 62, high: 1550 }, { sound: 'car-rain', level: 84, high: 1600, detail: true }] },
       { label: 'Llovizna en el jardín', description: 'Gotas ligeras sobre hojas, con aire entre las ráfagas.', minutes: 25, fade: 60,
         tracks: [{ sound: 'drizzle', level: 78 }, { sound: 'leaves', level: 41, high: 4100 }] },
       { label: 'Lluvia tras la ventana', description: 'Una cortina de lluvia apagada, con gotas más próximas.', minutes: 40, fade: 120,
-        tracks: [{ sound: 'rain', level: 78, high: 2350 }, { sound: 'drops', level: 38, high: 2150 }] },
+        tracks: [{ sound: 'rain', level: 78, high: 2350 }, { sound: 'drops', level: 38, high: 2150, detail: true }] },
       { label: 'Lluvia en el bosque', description: 'Lluvia abierta con un fondo de hojas húmedas.', minutes: 35, fade: 90,
         tracks: [{ sound: 'rain', level: 77, high: 6900 }, { sound: 'leaves', level: 43, pan: 19 }] },
       { label: 'Gotas bajo el alero', description: 'Gotas espaciadas sobre una llovizna tenue.', minutes: 20, fade: 60,
-        tracks: [{ sound: 'drops', level: 66 }, { sound: 'drizzle', level: 47, high: 3200 }] },
+        tracks: [{ sound: 'drops', level: 66, detail: true }, { sound: 'drizzle', level: 47, high: 3200 }] },
+      { label: 'Claro después de la lluvia', description: 'Gotas sueltas, hojas y algún reclamo de pájaro.', minutes: 20, fade: 55,
+        tracks: [{ sound: 'drops', level: 54, high: 3800, detail: true }, { sound: 'birds', level: 45, detail: true },
+          { sound: 'leaves', level: 46 }] },
+    ],
+  },
+  {
+    id: 'water', label: 'Mar, lagos y ríos', accent: '#94d6ef',
+    presets: [
+      { label: 'Olas sobre guijarros', description: 'Oleaje con pequeñas piedras que ruedan al retirarse el agua.', minutes: 35, fade: 95,
+        tracks: [{ sound: 'surf', level: 82 }, { sound: 'pebbles', level: 68, high: 3800, detail: true }] },
+      { label: 'Lago junto al embarcadero', description: 'Ondulaciones tranquilas y pequeños golpes de agua.', minutes: 30, fade: 80,
+        tracks: [{ sound: 'lake', level: 79 }, { sound: 'drops', level: 39, high: 1900, detail: true }] },
+      { label: 'Cascada lejana', description: 'Una caída de agua constante, amortiguada por la distancia.', minutes: 35, fade: 100,
+        tracks: [{ sound: 'waterfall', level: 84, high: 2400 }, { sound: 'breeze', level: 36 }] },
       { label: 'Olas en la orilla', description: 'El agua crece, rompe y retrocede lentamente.', minutes: 35, fade: 90,
         tracks: [{ sound: 'surf', level: 84 }] },
       { label: 'Costa al atardecer', description: 'Oleaje más apagado, acompañado de una brisa leve.', minutes: 40, fade: 120,
@@ -62,12 +93,51 @@ export const SOUND_PRESETS: readonly PresetGroup[] = [
         tracks: [{ sound: 'stream', level: 81 }, { sound: 'drops', level: 34, low: 180, high: 4300 }] },
       { label: 'Valle con río', description: 'Agua más distante con ráfagas graves en segundo plano.', minutes: 35, fade: 100,
         tracks: [{ sound: 'stream', level: 77, high: 2500 }, { sound: 'wind', level: 58, high: 1350 }] },
-      { label: 'Bosque al amanecer', description: 'Pájaros intermitentes, hojas y una brisa tranquila.', minutes: 25, fade: 70,
-        tracks: [{ sound: 'birds', level: 56 }, { sound: 'leaves', level: 56, high: 4600 }, { sound: 'breeze', level: 47 }] },
-      { label: 'Bosque de noche', description: 'Grillos espaciados con un rumor suave de hojas.', minutes: 45, fade: 150,
-        tracks: [{ sound: 'crickets', level: 57 }, { sound: 'leaves', level: 56, high: 2400 }, { sound: 'breeze', level: 44 }] },
-      { label: 'Claro después de la lluvia', description: 'Gotas sueltas, hojas y algún reclamo de pájaro.', minutes: 20, fade: 55,
-        tracks: [{ sound: 'drops', level: 54, high: 3800 }, { sound: 'birds', level: 45 }, { sound: 'leaves', level: 46 }] },
+    ],
+  },
+  {
+    id: 'shelter', label: 'Chimenea y refugios', accent: '#f5bc99',
+    presets: [
+      { label: 'Chimenea de brasas', description: 'Un fondo cálido y chasquidos suaves entre las brasas.', minutes: 40, fade: 120,
+        tracks: [{ sound: 'brown', level: 45, low: 50, high: 620 }, { sound: 'embers', level: 83, high: 3800, detail: true }] },
+      { label: 'Interior de cabaña', description: 'Las ráfagas se oyen amortiguadas desde dentro.', minutes: 30, fade: 90,
+        tracks: [{ sound: 'wind', level: 86, low: 35, high: 790 }, { sound: 'breeze', level: 35, high: 1350 }] },
+      { label: 'Lluvia y chimenea', description: 'Lluvia al otro lado de la ventana y brasas cerca.', minutes: 45, fade: 130,
+        tracks: [{ sound: 'rain', level: 74, high: 2500, pan: -16 }, { sound: 'embers', level: 74, high: 3400, pan: 18, detail: true }] },
+    ],
+  },
+  {
+    id: 'wildlife', label: 'Marismas y prados', accent: '#c4df9a',
+    presets: [
+      { label: 'Marismas al anochecer', description: 'Ranas lejanas con un rumor de agua y vegetación.', minutes: 35, fade: 105,
+        tracks: [{ sound: 'lake', level: 65, high: 2300 }, { sound: 'leaves', level: 36 },
+          { sound: 'frogs', level: 72, high: 1450, detail: true }] },
+      { label: 'Prado con insectos', description: 'Trinos de insectos entre hierbas que mueve una brisa.', minutes: 30, fade: 90,
+        tracks: [{ sound: 'breeze', level: 68 }, { sound: 'leaves', level: 41, high: 3300 },
+          { sound: 'crickets', level: 66, detail: true }] },
+    ],
+  },
+  {
+    id: 'everyday', label: 'Ventilación y tren', accent: '#a8c8e8',
+    presets: [
+      { label: 'Ventilador de techo', description: 'Aire continuo con una pulsación suave y regular.', minutes: 0, fade: 15,
+        tracks: [{ sound: 'fan', level: 77 }, { sound: 'sine', level: 18, frequency: 56 }] },
+      { label: 'Aire acondicionado', description: 'Un zumbido grave detrás de un flujo de aire estable.', minutes: 0, fade: 15,
+        tracks: [{ sound: 'compressor', level: 78 }, { sound: 'sine', level: 20, frequency: 50 }] },
+      { label: 'Tren nocturno', description: 'Traqueteo en pares sobre un rodar grave y amortiguado.', minutes: 35, fade: 100,
+        tracks: [{ sound: 'brown', level: 73, low: 40, high: 690 }, { sound: 'rails', level: 78, high: 2100, detail: true }] },
+    ],
+  },
+  {
+    id: 'ambient-tones', label: 'Tonos para descansar', accent: '#d3b7f4',
+    presets: [
+      { label: 'Bordón cálido', description: 'Un tono grave, con una quinta muy tenue y aire de fondo.', minutes: 20, fade: 75,
+        tracks: [{ sound: 'soft', frequency: 110, level: 33 }, { sound: 'sine', frequency: 165, level: 20 },
+          { sound: 'breeze', level: 29 }] },
+      { label: 'Acordes que respiran', description: 'Cuatro acordes superpuestos que cambian lentamente.', minutes: 25, fade: 85,
+        tracks: [{ sound: 'slow-chords', level: 74 }] },
+      { label: 'Cuencos espaciados', description: 'Golpes suaves con resonancias largas sobre un fondo de aire.', minutes: 25, fade: 80,
+        tracks: [{ sound: 'bowls', level: 71, detail: true }, { sound: 'breeze', level: 50 }] },
     ],
   },
   {
@@ -113,6 +183,13 @@ export const SOUND_PRESETS: readonly PresetGroup[] = [
         tracks: [{ sound: 'square', level: 34, frequency: 220 }] },
       { label: 'Pulso estrecho', description: '220 Hz con un pulso que ocupa el 15 % del ciclo.', minutes: 1, fade: 3,
         tracks: [{ sound: 'pulse', level: 34, frequency: 220, duty: 15 }] },
+      { label: 'Onda aditiva', description: 'Construida con la fundamental y dos armónicos impares.', minutes: 1, fade: 3,
+        tracks: [{ sound: 'additive', level: 34, frequency: 220, harmonics: [1, 0, .35, 0, .15, 0, 0, 0] }] },
+    ],
+  },
+  {
+    id: 'harmony', label: 'Intervalos y batidos', accent: '#a9c7ff',
+    presets: [
       { label: 'Intervalo de quinta', description: 'Dos tonos, de 220 y 330 Hz, en proporción 3:2.', minutes: 5, fade: 5,
         tracks: [{ sound: 'sine', level: 32, frequency: 220 }, { sound: 'triangle', level: 26, frequency: 330 }] },
       { label: 'Batido lento', description: 'Dos sinusoides, 220 y 223 Hz, producen tres pulsos por segundo.', minutes: 1, fade: 3,
@@ -120,8 +197,6 @@ export const SOUND_PRESETS: readonly PresetGroup[] = [
       { label: 'Acorde suspendido', description: '220, 293 y 330 Hz con timbres suaves e impares.', minutes: 3, fade: 10,
         tracks: [{ sound: 'soft', level: 29, frequency: 220 }, { sound: 'hollow', level: 24, frequency: 293 },
           { sound: 'sine', level: 23, frequency: 330 }] },
-      { label: 'Onda aditiva', description: 'Construida con la fundamental y dos armónicos impares.', minutes: 1, fade: 3,
-        tracks: [{ sound: 'additive', level: 34, frequency: 220, harmonics: [1, 0, .35, 0, .15, 0, 0, 0] }] },
     ],
   },
 ];

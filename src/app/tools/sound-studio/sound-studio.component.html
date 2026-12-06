@@ -28,17 +28,22 @@
           <strong>{{ countdown }}</strong>
         </div>
       </div>
+      <label class="volume detail-control" *ngIf="hasDetail">
+        <span>Detalle <output>{{ detail }} %</output></span>
+        <input type="range" min="0" max="100" [ngModel]="detail" (ngModelChange)="setDetail($event)" aria-describedby="sound-detail-note">
+        <small id="sound-detail-note">Ajusta los sonidos puntuales sin cambiar el fondo.</small>
+      </label>
       <progress *ngIf="minutes" [value]="progress" max="1" aria-label="Progreso del temporizador"></progress>
       <small *ngIf="state === 'playing' && screenWakeState !== 'idle'">
         {{ screenWakeState === 'active' ? 'Pantalla activa durante la reproducción' : 'El navegador no pudo mantener la pantalla activa' }}
       </small>
     </div>
     <p class="error" role="alert" *ngIf="error">{{ error }}</p>
-    <div class="preset-groups" role="group" aria-label="Categorías de ejemplos">
-      <button *ngFor="let group of presetGroups" type="button" [attr.aria-pressed]="group === presetGroup"
-        (click)="presetGroup = group">{{ group.label }}</button>
-    </div>
-    <p class="landscape-note" *ngIf="presetGroup.id === 'landscapes'">Sonidos sintetizados con variaciones de intensidad, gotas y llamadas espaciadas.</p>
+    <label class="preset-groups">Categoría
+      <select [(ngModel)]="presetGroup">
+        <option *ngFor="let group of presetGroups" [ngValue]="group">{{ group.label }} ({{ group.presets.length }})</option>
+      </select>
+    </label>
     <div class="preset-grid">
       <button *ngFor="let preset of presetGroup.presets; index as index" type="button" class="preset-card"
         [class.selected]="preset === selectedPreset" (click)="playPreset(preset)"
@@ -125,7 +130,7 @@
               <optgroup label="Ruidos de colores">
                 <option *ngFor="let item of noises" [value]="item.id">{{ item.label }}</option>
               </optgroup>
-              <optgroup label="Sonidos naturales sintetizados">
+              <optgroup label="Ambientes sintetizados">
                 <option *ngFor="let item of nature" [value]="item.id">{{ item.label }}</option>
               </optgroup>
               <optgroup label="Formas de onda">
@@ -133,7 +138,7 @@
               </optgroup>
             </select>
           </label>
-          <p class="source-detail">{{ broadband.get(track.sound)?.detail || 'Oscilador periódico' }}</p>
+          <p class="source-detail">{{ broadband.get(track.sound)?.detail || 'Oscilador periódico' }}{{ track.detail ? ' · Capa de detalle' : '' }}</p>
           <div class="channel-actions">
             <button type="button" [attr.aria-pressed]="track.mute" (click)="updateTrack(track.id, { mute: !track.mute })">Silenciar</button>
             <button type="button" [attr.aria-pressed]="track.solo" (click)="updateTrack(track.id, { solo: !track.solo })">Solo</button>
@@ -189,7 +194,7 @@
     <section>
       <h2>Del oído al espectro</h2>
       <p>En los ruidos de potencia fᵝ, β = 0 es blanco, −1 rosa, −2 marrón, +1 azul y +2 violeta. El gris invierte de forma limitada la ponderación A. Aquí el verde concentra energía cerca de 500 Hz, el naranja abre huecos alrededor de las notas del temperamento igual y el negro representa silencio. Esos tres nombres también tienen otros usos. <a href="https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote1286.pdf#page=29">Ponderación A (NIST)</a> · <a href="https://catalogimages.wiley.com/images/db/pdf/9781786309242.excerpt.pdf#page=63">Síntesis sonora (Wiley)</a>.</p>
-      <p>Los ruidos de colores se sintetizan en estéreo en bucles de unos 11 segundos a 48 kHz. Los paisajes naturales combinan capas de 48 segundos. Para ver los armónicos, compara la sinusoide con el diente de sierra a la misma frecuencia. <a routerLink="/articles/fourier-series">Series de Fourier</a> · <a routerLink="/articles/fourier-transform">Transformada de Fourier</a>.</p>
+      <p>Los ruidos de colores se sintetizan en estéreo en bucles de unos 11 segundos a 48 kHz. Los paisajes y otros ambientes combinan capas sintetizadas de 48 segundos. Para ver los armónicos, compara la sinusoide con el diente de sierra a la misma frecuencia. <a routerLink="/articles/fourier-series">Series de Fourier</a> · <a routerLink="/articles/fourier-transform">Transformada de Fourier</a>.</p>
     </section>
   </div>
 </div>

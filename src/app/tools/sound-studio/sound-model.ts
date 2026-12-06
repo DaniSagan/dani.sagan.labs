@@ -27,6 +27,7 @@ export const WAVES = [
 export type Sound = typeof NOISES[number]['id'] | typeof WAVES[number]['id'] | NatureSound;
 
 export interface Track {
+  detail?: boolean;
   id: number;
   sound: Sound;
   level: number;

@@ -33,6 +33,7 @@ export class SoundEngine {
   private closed = false;
   private startTime = 0;
   private span = 0;
+  private detail = 1;
 
   constructor() {
     this.master.gain.value = 0;
@@ -90,6 +91,11 @@ export class SoundEngine {
     this.smooth(this.master.gain, .8 * (volume / 100) ** 2);
   }
 
+  setDetail(value: number): void {
+    this.detail = value / 100;
+    this.applyMix();
+  }
+
   async sync(tracks: readonly Track[]): Promise<void> {
     if (this.closed) return;
     this.desired.clear();
@@ -144,7 +150,8 @@ export class SoundEngine {
       voice.highpass.frequency.value = track.low;
       voice.lowpass.frequency.value = track.high;
       source.connect(voice.highpass).connect(voice.lowpass).connect(level);
-      source.start(0, Math.random() * buffer!.duration);
+      const offset = track.sound === 'surf' || track.sound === 'pebbles' ? 0 : Math.random() * buffer!.duration;
+      source.start(0, offset);
     } else {
       source.frequency.value = track.frequency;
       this.setWave(source, track);
@@ -164,7 +171,7 @@ export class SoundEngine {
     for (const [id, track] of this.desired) {
       const voice = this.voices.get(id);
       if (!voice) continue;
-      this.smooth(voice.level.gain, gain(track) / total);
+      this.smooth(voice.level.gain, gain(track) * (track.detail ? this.detail : 1) / total);
       this.smooth(voice.pan.pan, track.pan / 100);
       if (voice.highpass && voice.lowpass) {
         this.smooth(voice.highpass.frequency, track.low);

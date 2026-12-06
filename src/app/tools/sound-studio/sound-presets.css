@@ -3,10 +3,8 @@
 .preset-player{padding:.75rem 1rem;margin:.55rem 0 .85rem;background:var(--panel);border:1px solid var(--edge);border-radius:.85rem}
 .studio .now-playing{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:.25rem .75rem;margin-bottom:.6rem}
 .preset-player progress{display:block;width:100%;height:.35rem;margin-top:.65rem;accent-color:var(--glow)}
-.preset-groups{display:flex;flex-wrap:wrap;gap:.35rem;margin-bottom:.65rem}
-.preset-groups button{font-size:.82rem}
-.preset-groups button[aria-pressed=true]{color:var(--label);border-color:var(--preset-accent);background:var(--panel)}
-.studio .landscape-note{margin:0 0 .65rem;color:var(--soft);font-size:.82rem}
+.studio .preset-groups{max-width:22rem;margin-bottom:.65rem}
+.studio .detail-control{margin-top:.65rem}
 .preset-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:.5rem}
 .studio .preset-card{
   display:grid;grid-template-columns:auto minmax(0,1fr);gap:.65rem;align-items:start;
@@ -26,7 +24,6 @@
 .mix-settings > summary{cursor:pointer;min-height:44px;padding:.62rem 0;font-weight:680}
 .mix-settings[open] > summary{border-bottom:1px solid var(--edge)}
 @media(max-width:520px){
-  .preset-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
   .preset-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .studio .preset-card{grid-template-columns:minmax(0,1fr);gap:.38rem;padding:.52rem}
 }

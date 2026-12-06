@@ -31,6 +31,7 @@ export class SoundStudioComponent implements AfterViewInit, OnDestroy {
   private serial = 0;
   tracks = this.presetTracks(this.presetGroup.presets[0]);
   master = 100;
+  detail = 100;
   minutes = this.presetGroup.presets[0].minutes;
   fade = this.presetGroup.presets[0].fade;
   night = false;
@@ -174,6 +175,15 @@ export class SoundStudioComponent implements AfterViewInit, OnDestroy {
     this.engine?.setVolume(value);
   }
 
+  get hasDetail(): boolean {
+    return this.tracks.some(track => track.detail);
+  }
+
+  setDetail(value: number): void {
+    this.detail = value;
+    this.engine?.setDetail(value);
+  }
+
   setMode(mode: DisplayMode): void {
     this.mode = mode;
     this.draw();
@@ -205,6 +215,7 @@ export class SoundStudioComponent implements AfterViewInit, OnDestroy {
     try {
       engine = this.engine ??= new SoundEngine();
       engine.setVolume(this.master);
+      engine.setDetail(this.detail);
       if (engine.context.state !== 'running') await engine.resume();
       if (this.engine === engine) await this.sync();
     } catch {

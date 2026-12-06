@@ -9,6 +9,19 @@ export const NATURE = [
   { id: 'leaves', label: 'Hojas', detail: 'Crujidos breves y movimiento suave', color: '#b0dd9e', slope: 0 },
   { id: 'birds', label: 'Pájaros', detail: 'Llamadas sintéticas separadas por pausas', color: '#f0d7a1', slope: 0 },
   { id: 'crickets', label: 'Grillos', detail: 'Trinos breves en pulsos espaciados', color: '#d3c7f1', slope: 0 },
+  { id: 'canvas-rain', label: 'Gotas sobre lona', detail: 'Golpes blandos y próximos', color: '#a3c9f1', slope: 0 },
+  { id: 'roof-rain', label: 'Gotas sobre tejado', detail: 'Golpes secos y resonantes', color: '#a3c9f1', slope: 0 },
+  { id: 'car-rain', label: 'Gotas sobre coche', detail: 'Impactos redondos y amortiguados', color: '#a3c9f1', slope: 0 },
+  { id: 'pebbles', label: 'Guijarros', detail: 'Rodadura granular', color: '#8cdbed', slope: 0 },
+  { id: 'lake', label: 'Lago', detail: 'Ondulaciones de poca intensidad', color: '#8cdbed', slope: 0 },
+  { id: 'waterfall', label: 'Cascada', detail: 'Caída de agua sostenida', color: '#8cdbed', slope: 0 },
+  { id: 'embers', label: 'Brasas', detail: 'Chasquidos dispersos', color: '#f5ae81', slope: 0 },
+  { id: 'frogs', label: 'Ranas', detail: 'Llamadas graves y pulsadas', color: '#b0dd9e', slope: 0 },
+  { id: 'fan', label: 'Ventilador', detail: 'Giro regular y aire filtrado', color: '#b1cee3', slope: 0 },
+  { id: 'compressor', label: 'Aire acondicionado', detail: 'Zumbido bajo y estable', color: '#b1cee3', slope: 0 },
+  { id: 'rails', label: 'Traqueteo de tren', detail: 'Pares de golpes suaves y amortiguados', color: '#b1cee3', slope: 0 },
+  { id: 'slow-chords', label: 'Acordes lentos', detail: 'Acordes superpuestos con transiciones suaves', color: '#d3c7f1', slope: 0 },
+  { id: 'bowls', label: 'Cuencos resonantes', detail: 'Golpes espaciados con resonancias largas', color: '#d3c7f1', slope: 0 },
 ] as const;
 
 export type NatureSound = typeof NATURE[number]['id'];
