@@ -27,13 +27,14 @@ describe('PrivacyComponent saved data deletion', () => {
       ['gravity-system-v1'],
       ['travel_planner_draft'],
     ]);
-    expect(cookie).toHaveBeenCalled();
+    const cookieWrites = cookie.calls.allArgs().map(([value]) => value);
+    const basePath = new URL(document.baseURI).pathname.replace(/\/$/, '');
+    expect(cookieWrites.filter(value => value.startsWith('dsl_nearby_location='))).toEqual([
+      `dsl_nearby_location=; Max-Age=0; Path=${basePath}/tools/nearby-services; SameSite=Strict${location.protocol === 'https:' ? '; Secure' : ''}`,
+    ]);
     expect(
-      cookie.calls
-        .allArgs()
-        .every(([value]) =>
-          value.startsWith('travel_planner_draft=; Max-Age=0;'),
-        ),
+      cookieWrites.filter(value => !value.startsWith('dsl_nearby_location='))
+        .every(value => value.startsWith('travel_planner_draft=; Max-Age=0;')),
     ).toBeTrue();
     expect(component.storageMessage).toContain('Se han borrado');
   });

@@ -1,11 +1,12 @@
-import { CommonModule } from '@angular/common';
-import { AfterViewInit, Component, ElementRef, OnDestroy, ViewChild } from '@angular/core';
+import { CommonModule, DOCUMENT } from '@angular/common';
+import { AfterViewInit, Component, ElementRef, Injector, OnDestroy, ViewChild, afterNextRender, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import * as L from 'leaflet';
+import { readNearbyLocation, saveNearbyLocation } from './nearby-location-cookie';
 import {
   CATEGORY_GROUPS, MAX_LATITUDE, MAX_RADIUS, MIN_RADIUS, NearbyQuery, Place, Point,
-  ServiceCategory, fetchPlaces, postpassQuery, validPoint,
+  ServiceCategory, fetchPlaces, placeDetails, postpassQuery, validPoint,
 } from './nearby-model';
 
 const INITIAL_POINT: Point = { lat: 40.416775, lon: -3.70379 };
@@ -22,20 +23,24 @@ const PAGE_SIZE = 15;
 export class NearbyServicesComponent implements AfterViewInit, OnDestroy {
   @ViewChild('map') private mapHost!: ElementRef<HTMLDivElement>;
   @ViewChild('resultList') private resultList!: ElementRef<HTMLDivElement>;
+  @ViewChild('placeHeading') private placeHeading?: ElementRef<HTMLHeadingElement>;
+  private readonly injector = inject(Injector);
+  private readonly document = inject(DOCUMENT);
   readonly groups = CATEGORY_GROUPS;
-  readonly quickCategories = CATEGORY_GROUPS[0].categories.slice(0, 5);
+  readonly quickCategories = CATEGORY_GROUPS[0].categories.slice(0, 3);
   readonly radiusOptions = [250, 500, 1000, 2000, 5000];
   readonly minRadius = MIN_RADIUS;
   readonly maxRadius = MAX_RADIUS;
   readonly maxLatitude = MAX_LATITUDE;
 
-  point: Point = INITIAL_POINT;
-  latitude: number | null = INITIAL_POINT.lat;
-  longitude: number | null = INITIAL_POINT.lon;
+  point: Point;
+  latitude: number | null;
+  longitude: number | null;
   radius: number | null = 1000;
   category = this.quickCategories[0];
   places: Place[] = [];
   selected?: Place;
+  selectedDetails?: ReturnType<typeof placeDetails>;
   page = 0;
   searching = false;
   searched = false;
@@ -58,15 +63,15 @@ export class NearbyServicesComponent implements AfterViewInit, OnDestroy {
   constructor(route: ActivatedRoute) {
     const lat = route.snapshot.queryParamMap.get('lat');
     const lon = route.snapshot.queryParamMap.get('lon');
-    if (lat?.trim() && lon?.trim() && validPoint(Number(lat), Number(lon))) {
-      this.point = { lat: Number(lat), lon: Number(lon) };
-      this.latitude = this.point.lat;
-      this.longitude = this.point.lon;
-    }
+    this.point = lat?.trim() && lon?.trim() && validPoint(Number(lat), Number(lon))
+      ? { lat: Number(lat), lon: Number(lon) }
+      : readNearbyLocation(this.document) ?? INITIAL_POINT;
+    this.latitude = this.point.lat;
+    this.longitude = this.point.lon;
   }
 
   ngAfterViewInit(): void {
-    const map = this.map = L.map(this.mapHost.nativeElement, { zoomControl: false, preferCanvas: true, scrollWheelZoom: false });
+    const map = this.map = L.map(this.mapHost.nativeElement, { zoomControl: false, preferCanvas: true, scrollWheelZoom: true });
     map.setView(this.latLng(this.point), 14);
     map.attributionControl.setPrefix(false);
     L.control.zoom({ position: 'topright', zoomInTitle: 'Acercar', zoomOutTitle: 'Alejar' }).addTo(map);
@@ -128,6 +133,7 @@ export class NearbyServicesComponent implements AfterViewInit, OnDestroy {
     this.resetResults();
     if (validPoint(this.latitude, this.longitude) && this.longitude !== null) {
       this.point = { lat: this.latitude, lon: this.longitude };
+      saveNearbyLocation(this.document, this.point);
       this.updateArea();
     }
   }
@@ -175,6 +181,7 @@ export class NearbyServicesComponent implements AfterViewInit, OnDestroy {
       return;
     }
     this.point = { lat: this.latitude, lon: this.longitude };
+    saveNearbyLocation(this.document, this.point);
     const query: NearbyQuery = { point: this.point, radius, category: this.category };
     this.resetResults();
     this.updateArea();
@@ -214,10 +221,17 @@ export class NearbyServicesComponent implements AfterViewInit, OnDestroy {
 
   select(place: Place, openMap = true): void {
     this.selected = place;
+    this.selectedDetails = placeDetails(place);
     this.activePin?.setStyle({ radius: 5, weight: 1.5, color: '#fff', fillColor: '#155e75' });
     this.activePin = this.markers.get(place.id);
     this.activePin?.setStyle({ radius: 9, weight: 3, color: '#fff', fillColor: '#a23f16' }).bringToFront();
     if (openMap) this.map?.panInside(this.latLng(place), { padding: [42, 42], animate: false });
+    afterNextRender(() => {
+      if (this.selected !== place) return;
+      const heading = this.placeHeading?.nativeElement;
+      heading?.focus({ preventScroll: true });
+      heading?.closest('section')?.scrollIntoView({ block: 'start', behavior: 'instant' });
+    }, { injector: this.injector });
   }
 
   goToMap(): void {
@@ -260,6 +274,7 @@ export class NearbyServicesComponent implements AfterViewInit, OnDestroy {
     this.places = [];
     this.page = 0;
     this.selected = undefined;
+    this.selectedDetails = undefined;
     this.activePin = undefined;
     this.markers.clear();
     this.pins?.clearLayers();
@@ -272,13 +287,11 @@ export class NearbyServicesComponent implements AfterViewInit, OnDestroy {
       const marker = L.circleMarker(this.latLng(place), { renderer: this.renderer, radius: 5, weight: 1.5,
         color: '#fff', fillColor: '#155e75', fillOpacity: .95, bubblingMouseEvents: false });
       const label = document.createElement('span');
-      label.textContent = place.name;
+      label.textContent = [place.name, place.typeLabel].filter(Boolean).join(' · ');
       marker.bindTooltip(label);
       marker.on('click', () => {
         this.changePage(Math.floor(index / PAGE_SIZE));
         this.select(place, false);
-        requestAnimationFrame(() => this.resultList.nativeElement
-          .querySelector('.selected')?.scrollIntoView({ block: 'nearest' }));
       });
       this.markers.set(place.id, marker);
       this.pins?.addLayer(marker);

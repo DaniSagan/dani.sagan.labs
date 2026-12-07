@@ -1,4 +1,5 @@
 ﻿import { Component } from '@angular/core';
+import { clearNearbyLocation } from '../tools/nearby-services/nearby-location-cookie';
 
 @Component({
   selector: 'app-privacy',
@@ -27,7 +28,7 @@ export class PrivacyComponent {
     this.storageMessage = '';
     if (
       !window.confirm(
-        '¿Borrar las partidas de Sudoku, los sistemas de Gravedad, los borradores de viajes y las fórmulas LaTeX guardados en este navegador? Esta acción no se puede deshacer. Los archivos descargados se conservarán.',
+        '¿Borrar las partidas de Sudoku, los sistemas de Gravedad, los borradores de viajes, las fórmulas LaTeX y el último punto de búsqueda de Servicios cerca de ti guardados en este navegador? Esta acción no se puede deshacer. Los archivos descargados se conservarán.',
       )
     )
       return;
@@ -40,6 +41,7 @@ export class PrivacyComponent {
       ]) {
         localStorage.removeItem(key);
       }
+      clearNearbyLocation(document);
       // Remove legacy drafts for the root, deployment base and tool paths.
       const basePath = new URL(document.baseURI).pathname.replace(/\/$/, '');
       const paths = new Set([
@@ -65,7 +67,7 @@ export class PrivacyComponent {
         throw new Error('Legacy draft could not be removed');
       }
       this.storageMessage =
-        'Se han borrado las partidas, sistemas, borradores y fórmulas de este navegador. Si tienes una herramienta abierta en otra pestaña, ciérrala o recárgala para evitar que vuelva a guardar sus datos.';
+        'Se han borrado las partidas, sistemas, borradores, fórmulas y el último punto de búsqueda de este navegador. Si tienes una herramienta abierta en otra pestaña, ciérrala o recárgala para evitar que vuelva a guardar sus datos.';
     } catch {
       this.storageMessage =
         'No se han podido borrar todos los datos. Puedes eliminarlos desde la configuración de almacenamiento de tu navegador. Si tienes otra pestaña de esta web abierta, ciérrala o recárgala.';

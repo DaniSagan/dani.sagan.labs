@@ -1,5 +1,6 @@
 .workspace{display:grid;grid-template-columns:minmax(0,1.52fr) minmax(0,1fr);gap:.65rem;margin-top:.85rem;align-items:stretch}
-.nearby :is(.map-panel,.results){padding:0;border:1px solid var(--line);border-radius:.86rem;background:var(--surface);min-width:0}
+.nearby :is(.map-panel,.results,.place-details){border:1px solid var(--line);border-radius:.86rem;background:var(--surface);min-width:0}
+.nearby :is(.map-panel,.results){padding:0}
 .panel-top{min-height:64px;box-sizing:border-box;display:flex;justify-content:space-between;align-items:center;gap:.42rem;padding:.62rem .7rem}
 .panel-top p{color:var(--muted);font-size:.74rem;margin-top:.13rem}
 .panel-top button{flex:none;font-size:.76rem}
@@ -28,9 +29,18 @@
 .nearby button.result-button:hover,.result-list .selected{background:var(--field)}
 .result-icon{display:grid;place-items:center;min-width:1.6rem;height:1.6rem;background:#20404a;color:var(--accent);border-radius:.35rem;font-size:.74rem}
 .result-name{display:grid;line-height:1.3;gap:.14rem;overflow-wrap:anywhere}
-.result-name small,.place-details p{color:var(--muted);font-size:.72rem}
+.result-name small{color:var(--muted);font-size:.72rem}
+.result-name .place-type,.place-context .place-type{color:var(--accent);font-weight:650}
 .distance{font-size:.73rem;font-weight:710}
-.place-details{padding:0 .6rem .5rem;overflow-wrap:anywhere}
+.place-details{margin-top:.65rem;padding:clamp(.75rem,2vw,1.25rem);overflow-wrap:anywhere;scroll-margin-top:5rem}
+.place-header,.place-context{display:flex;flex-wrap:wrap;gap:.45rem .8rem}
+.place-header{justify-content:space-between;align-items:flex-start}
+.place-context{margin-top:.2rem;color:var(--muted);font-size:.8rem}
+.place-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.65rem 1rem;margin:0;padding:.6rem 0;font-size:.82rem}
+.place-fields dt{font-weight:700}
+.place-fields dd{margin:0;color:var(--muted);white-space:pre-wrap}
+.place-tags{margin-top:.55rem;padding-top:.65rem;border-top:1px solid var(--line)}
+.place-tags h3{margin:0;font-size:.9rem}
 .place-actions{margin-top:.2rem;font-size:.74rem}
 .place-actions a{padding:.45rem 0}
 .result-message{padding:1rem .7rem}
