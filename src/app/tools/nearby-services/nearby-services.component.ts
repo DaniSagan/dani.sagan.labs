@@ -1,5 +1,5 @@
 import { CommonModule, DOCUMENT } from '@angular/common';
-import { AfterViewInit, Component, ElementRef, Injector, OnDestroy, ViewChild, afterNextRender, inject } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, HostListener, Injector, OnDestroy, ViewChild, afterNextRender, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import * as L from 'leaflet';
@@ -13,6 +13,10 @@ const INITIAL_POINT: Point = { lat: 40.416775, lon: -3.70379 };
 const DISTANCE_FORMAT = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 });
 const PAGE_SIZE = 15;
 
+function normalizeName(name: string): string {
+  return name.toLocaleLowerCase('es').normalize('NFD').replace(/\p{M}/gu, '');
+}
+
 @Component({
   selector: 'app-nearby-services',
   standalone: true,
@@ -21,6 +25,8 @@ const PAGE_SIZE = 15;
   styleUrls: ['./nearby-services.component.css', './nearby-results.css'],
 })
 export class NearbyServicesComponent implements AfterViewInit, OnDestroy {
+  @ViewChild('workspaceRoot') private workspaceRoot!: ElementRef<HTMLDivElement>;
+  @ViewChild('fullscreenButton') private fullscreenButton!: ElementRef<HTMLButtonElement>;
   @ViewChild('map') private mapHost!: ElementRef<HTMLDivElement>;
   @ViewChild('resultList') private resultList!: ElementRef<HTMLDivElement>;
   @ViewChild('placeHeading') private placeHeading?: ElementRef<HTMLHeadingElement>;
@@ -39,6 +45,10 @@ export class NearbyServicesComponent implements AfterViewInit, OnDestroy {
   radius: number | null = 1000;
   category = this.quickCategories[0];
   places: Place[] = [];
+  filteredPlaces: Place[] = [];
+  subtypeOptions: string[] = [];
+  nameFilter = '';
+  subtypeFilter = '';
   selected?: Place;
   selectedDetails?: ReturnType<typeof placeDetails>;
   page = 0;
@@ -48,6 +58,7 @@ export class NearbyServicesComponent implements AfterViewInit, OnDestroy {
   error = '';
   locationMessage = '';
   tileError = false;
+  expanded = false;
   private map?: L.Map;
   private origin?: L.Marker;
   private area?: L.Circle;
@@ -106,12 +117,73 @@ export class NearbyServicesComponent implements AfterViewInit, OnDestroy {
     this.map?.remove();
   }
 
+  async toggleFullscreen(): Promise<void> {
+    const root = this.workspaceRoot.nativeElement;
+    if (this.expanded) {
+      if (this.document.fullscreenElement === root) {
+        await this.document.exitFullscreen().catch(() => undefined);
+      } else {
+        this.expanded = false;
+      }
+      return;
+    }
+
+    try {
+      await root.requestFullscreen();
+      this.syncFullscreen();
+    } catch {
+      this.expanded = true;
+    }
+  }
+
+  @HostListener('document:fullscreenchange')
+  syncFullscreen(): void {
+    this.expanded = this.document.fullscreenElement === this.workspaceRoot?.nativeElement;
+  }
+
+  @HostListener('document:keydown.escape')
+  exitExpandedView(): void {
+    if (this.expanded && !this.document.fullscreenElement) {
+      this.expanded = false;
+      this.fullscreenButton.nativeElement.focus({ preventScroll: true });
+    }
+  }
+
+  @HostListener('document:focusin', ['$event.target'])
+  keepExpandedFocus(target: Node): void {
+    if (this.expanded && !this.document.fullscreenElement && !this.workspaceRoot.nativeElement.contains(target)) {
+      this.fullscreenButton.nativeElement.focus({ preventScroll: true });
+    }
+  }
+
   get visiblePlaces(): Place[] {
-    return this.places.slice(this.page * PAGE_SIZE, (this.page + 1) * PAGE_SIZE);
+    return this.filteredPlaces.slice(this.page * PAGE_SIZE, (this.page + 1) * PAGE_SIZE);
   }
 
   get pageCount(): number {
-    return Math.max(1, Math.ceil(this.places.length / PAGE_SIZE));
+    return Math.max(1, Math.ceil(this.filteredPlaces.length / PAGE_SIZE));
+  }
+
+  filterResults(name: string, subtype: string): void {
+    this.nameFilter = name;
+    this.subtypeFilter = subtype;
+    const query = normalizeName(name.trim());
+    this.filteredPlaces = this.places.filter(place =>
+      (!query || normalizeName(place.name).includes(query)) && (!subtype || place.subtypes.includes(subtype)),
+    );
+    this.changePage(0);
+
+    if (this.selected && !this.filteredPlaces.includes(this.selected)) this.clearSelection();
+    const visibleIds = new Set(this.filteredPlaces.map(place => place.id));
+    const pins = this.pins;
+    if (!pins) return;
+    for (const [id, marker] of this.markers) {
+      if (visibleIds.has(id)) {
+        if (!pins.hasLayer(marker)) pins.addLayer(marker);
+      } else {
+        pins.removeLayer(marker);
+      }
+    }
   }
 
   setCategory(category: ServiceCategory): void {
@@ -220,9 +292,9 @@ export class NearbyServicesComponent implements AfterViewInit, OnDestroy {
   }
 
   select(place: Place, openMap = true): void {
+    this.clearSelection();
     this.selected = place;
     this.selectedDetails = placeDetails(place);
-    this.activePin?.setStyle({ radius: 5, weight: 1.5, color: '#fff', fillColor: '#155e75' });
     this.activePin = this.markers.get(place.id);
     this.activePin?.setStyle({ radius: 9, weight: 3, color: '#fff', fillColor: '#a23f16' }).bringToFront();
     if (openMap) this.map?.panInside(this.latLng(place), { padding: [42, 42], animate: false });
@@ -230,8 +302,18 @@ export class NearbyServicesComponent implements AfterViewInit, OnDestroy {
       if (this.selected !== place) return;
       const heading = this.placeHeading?.nativeElement;
       heading?.focus({ preventScroll: true });
-      heading?.closest('section')?.scrollIntoView({ block: 'start', behavior: 'instant' });
+      const card = heading?.closest('section');
+      if (!card) return;
+      if (this.expanded) card.scrollTop = 0;
+      else card.scrollIntoView({ block: 'start', behavior: 'instant' });
     }, { injector: this.injector });
+  }
+
+  private clearSelection(): void {
+    this.activePin?.setStyle({ radius: 5, weight: 1.5, color: '#fff', fillColor: '#155e75' });
+    this.activePin = undefined;
+    this.selected = undefined;
+    this.selectedDetails = undefined;
   }
 
   goToMap(): void {
@@ -272,24 +354,31 @@ export class NearbyServicesComponent implements AfterViewInit, OnDestroy {
     this.searched = false;
     this.error = '';
     this.places = [];
+    this.filteredPlaces = [];
+    this.subtypeOptions = [];
+    this.nameFilter = '';
+    this.subtypeFilter = '';
     this.page = 0;
-    this.selected = undefined;
-    this.selectedDetails = undefined;
-    this.activePin = undefined;
+    this.clearSelection();
     this.markers.clear();
     this.pins?.clearLayers();
   }
 
   private showResults(places: Place[]): void {
     this.places = places;
+    this.filteredPlaces = places;
+    this.subtypeOptions = [...new Set(places.flatMap(place => place.subtypes))]
+      .sort((a, b) => a.localeCompare(b, 'es'));
     this.searched = true;
-    places.forEach((place, index) => {
+    places.forEach(place => {
       const marker = L.circleMarker(this.latLng(place), { renderer: this.renderer, radius: 5, weight: 1.5,
         color: '#fff', fillColor: '#155e75', fillOpacity: .95, bubblingMouseEvents: false });
       const label = document.createElement('span');
-      label.textContent = [place.name, place.typeLabel].filter(Boolean).join(' · ');
+      label.textContent = [place.name, ...place.subtypes].join(' · ');
       marker.bindTooltip(label);
       marker.on('click', () => {
+        const index = this.filteredPlaces.indexOf(place);
+        if (index < 0) return;
         this.changePage(Math.floor(index / PAGE_SIZE));
         this.select(place, false);
       });

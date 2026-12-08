@@ -1,10 +1,15 @@
-<div class="nearby">
+<div #workspaceRoot class="nearby" [class.expanded]="expanded">
   <header class="nearby-header">
     <div>
       <h1>Servicios cerca de ti</h1>
       <p>Marca un punto y descubre qué hay alrededor. Compara los lugares de OpenStreetMap por su distancia en línea recta.</p>
     </div>
-    <a class="provider" href="https://www.openstreetmap.org/copyright">Datos de OpenStreetMap</a>
+    <div class="header-actions">
+      <a class="provider" href="https://www.openstreetmap.org/copyright">Datos de OpenStreetMap</a>
+      <button #fullscreenButton type="button" class="fullscreen-button" (click)="toggleFullscreen()">
+        {{ expanded ? 'Salir de pantalla completa' : 'Pantalla completa' }}
+      </button>
+    </div>
   </header>
 
   <form class="search-panel" (ngSubmit)="search()" novalidate>
@@ -56,7 +61,7 @@
 
   <p *ngIf="error" class="error" role="alert">{{ error }}</p>
 
-  <div class="workspace">
+  <div class="workspace" [class.has-place]="selected">
     <section class="map-panel" aria-labelledby="nearby-map">
       <header class="panel-top">
         <div><h2 id="nearby-map">Mapa de la zona</h2><p>Toca el mapa o arrastra el punto para cambiar el origen.</p></div>
@@ -76,9 +81,22 @@
     <section class="results" aria-labelledby="nearby-results" [attr.aria-busy]="searching">
       <header class="panel-top">
         <div><h2 id="nearby-results">Resultados</h2><p>De menor a mayor distancia</p></div>
-        <span class="result-count" *ngIf="searched">{{ places.length }}</span>
+        <span class="result-count" *ngIf="searched">
+          {{ filteredPlaces.length }}<ng-container *ngIf="filteredPlaces.length !== places.length"> de {{ places.length }}</ng-container>
+        </span>
       </header>
       <div #resultList class="result-list">
+        <div *ngIf="places.length" class="result-filters" role="group" aria-label="Filtrar resultados">
+          <label>Nombre
+            <input type="search" [ngModel]="nameFilter" (ngModelChange)="filterResults($event, subtypeFilter)">
+          </label>
+          <label *ngIf="subtypeOptions.length">Subtipo
+            <select [ngModel]="subtypeFilter" (ngModelChange)="filterResults(nameFilter, $event)">
+              <option value="">Todos los subtipos</option>
+              <option *ngFor="let subtype of subtypeOptions" [value]="subtype">{{ subtype }}</option>
+            </select>
+          </label>
+        </div>
         <div class="result-message" *ngIf="searching" role="status">
           <strong>Buscando {{ category.label.toLowerCase() }}</strong>
           <p>Consultando OpenStreetMap en el radio seleccionado.</p>
@@ -92,14 +110,18 @@
           <strong>No se encontraron lugares</strong>
           <p>Prueba con un radio mayor, otra categoría o un punto distinto.</p>
         </div>
-        <ol *ngIf="places.length" aria-label="Servicios ordenados por distancia">
+        <div class="result-message" *ngIf="places.length && !filteredPlaces.length">
+          <strong>Ningún resultado coincide</strong>
+          <p>Prueba con otro nombre o subtipo.</p>
+        </div>
+        <ol *ngIf="filteredPlaces.length" aria-label="Servicios ordenados por distancia">
           <li *ngFor="let place of visiblePlaces" [class.selected]="selected === place">
             <button type="button" class="result-button" [attr.aria-expanded]="selected === place"
               [attr.aria-controls]="selected === place ? 'nearby-place-details' : null" (click)="select(place)">
               <span class="result-icon" aria-hidden="true">{{ category.icon }}</span>
               <span class="result-name">
                 <strong>{{ place.name }}</strong>
-                <small class="place-type" *ngIf="place.typeLabel">{{ place.typeLabel }}</small>
+                <small class="place-type" *ngIf="place.subtypes.length">{{ place.subtypes.join(' · ') }}</small>
                 <small *ngIf="place.address">{{ place.address }}</small>
               </span>
               <span class="distance">{{ distance(place.distance) }}</span>
@@ -112,45 +134,44 @@
         <span aria-live="polite">{{ page + 1 }} / {{ pageCount }}</span>
         <button type="button" [disabled]="page + 1 >= pageCount" (click)="changePage(page + 1)">Siguiente</button>
       </div>
-      <p class="sr-only" aria-live="polite" *ngIf="searched && places.length">{{ places.length }} lugares encontrados.</p>
+      <p class="sr-only" aria-live="polite" *ngIf="searched && places.length">{{ filteredPlaces.length }} de {{ places.length }} lugares coinciden.</p>
+    </section>
+    <section *ngIf="selected as place" class="place-details" id="nearby-place-details" aria-labelledby="nearby-place-name">
+      <header class="place-header">
+        <div>
+          <h2 #placeHeading id="nearby-place-name" tabindex="-1">{{ place.name }}</h2>
+          <p class="place-context">
+            <span class="place-type" *ngIf="place.subtypes.length">{{ place.subtypes.join(' · ') }}</span>
+            <span *ngIf="place.address">{{ place.address }}</span>
+            <span>{{ distance(place.distance) }}</span>
+          </p>
+        </div>
+        <div class="place-actions">
+          <button type="button" (click)="goToMap()">Ver en el mapa</button>
+          <a [href]="place.osmUrl" target="_blank" rel="noopener noreferrer">Abrir en OpenStreetMap ↗</a>
+        </div>
+      </header>
+      <ng-container *ngIf="selectedDetails as details">
+        <ng-template #detailRows let-fields>
+          <dl class="place-fields">
+            <div *ngFor="let field of fields">
+              <dt>{{ field.label }}</dt>
+              <dd>
+                <a *ngIf="field.url; else plainValue" [href]="field.url" target="_blank" rel="noopener noreferrer">{{ field.value }} ↗</a>
+                <ng-template #plainValue>{{ field.value }}</ng-template>
+              </dd>
+            </div>
+          </dl>
+        </ng-template>
+        <ng-container *ngIf="details.main.length"
+          [ngTemplateOutlet]="detailRows" [ngTemplateOutletContext]="{ $implicit: details.main }"></ng-container>
+        <div *ngIf="details.other.length" class="place-tags">
+          <h3>Más datos de OpenStreetMap</h3>
+          <ng-container [ngTemplateOutlet]="detailRows" [ngTemplateOutletContext]="{ $implicit: details.other }"></ng-container>
+        </div>
+      </ng-container>
     </section>
   </div>
-
-  <section *ngIf="selected as place" class="place-details" id="nearby-place-details" aria-labelledby="nearby-place-name">
-    <header class="place-header">
-      <div>
-        <h2 #placeHeading id="nearby-place-name" tabindex="-1">{{ place.name }}</h2>
-        <p class="place-context">
-          <span class="place-type" *ngIf="place.typeLabel">{{ place.typeLabel }}</span>
-          <span *ngIf="place.address">{{ place.address }}</span>
-          <span>{{ distance(place.distance) }}</span>
-        </p>
-      </div>
-      <div class="place-actions">
-        <button type="button" (click)="goToMap()">Ver en el mapa</button>
-        <a [href]="place.osmUrl" target="_blank" rel="noopener noreferrer">Abrir en OpenStreetMap ↗</a>
-      </div>
-    </header>
-    <ng-container *ngIf="selectedDetails as details">
-      <ng-template #detailRows let-fields>
-        <dl class="place-fields">
-          <div *ngFor="let field of fields">
-            <dt>{{ field.label }}</dt>
-            <dd>
-              <a *ngIf="field.url; else plainValue" [href]="field.url" target="_blank" rel="noopener noreferrer">{{ field.value }} ↗</a>
-              <ng-template #plainValue>{{ field.value }}</ng-template>
-            </dd>
-          </div>
-        </dl>
-      </ng-template>
-      <ng-container *ngIf="details.main.length"
-        [ngTemplateOutlet]="detailRows" [ngTemplateOutletContext]="{ $implicit: details.main }"></ng-container>
-      <div *ngIf="details.other.length" class="place-tags">
-        <h3>Más datos de OpenStreetMap</h3>
-        <ng-container [ngTemplateOutlet]="detailRows" [ngTemplateOutletContext]="{ $implicit: details.other }"></ng-container>
-      </div>
-    </ng-container>
-  </section>
 
   <footer class="nearby-note">
     <p>La cobertura depende de los datos registrados en OpenStreetMap. Para edificios y áreas se usa su centro geométrico. Al buscar se envía al proveedor un rectángulo que abarca el radio elegido. <a href="https://postpass.geofabrik.de/">Postpass de Geofabrik</a> · <a href="https://www.openstreetmap.org/copyright">Licencia ODbL</a>.</p>

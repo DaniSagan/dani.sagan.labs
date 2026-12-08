@@ -78,7 +78,7 @@ export interface Place extends Point {
   osmUrl: string;
   name: string;
   address: string;
-  typeLabel: string;
+  subtypes: string[];
   tags: Record<string, string>;
   distance: number;
 }
@@ -229,18 +229,17 @@ export function parsePlaces(features: OsmFeature[], query: NearbyQuery): Place[]
     ));
     const tag = (key: string) => Object.prototype.hasOwnProperty.call(tags, key) ? tags[key] : '';
     const street = [tag('addr:street') || tag('addr:place'), tag('addr:housenumber')].filter(Boolean).join(' ');
-    const shopType = tag('shop').split(';').map(value => value.trim()).filter(Boolean)
-      .map(value => SHOP_TYPES.get(value) ?? value.replace(/_/g, ' ')).join(' · ');
-    let typeLabel = shopType;
-    if (query.category.id === 'food-and-drink') typeLabel = FOOD_AND_DRINK_TYPES.get(tag('amenity')) ?? '';
-    if (query.category.id === 'recycling') typeLabel = RECYCLING_TYPES.get(tag('recycling_type')) ?? '';
+    let subtypes = tag('shop').split(';').map(value => value.trim()).filter(Boolean)
+      .map(value => SHOP_TYPES.get(value) ?? value.replace(/_/g, ' '));
+    if (query.category.id === 'food-and-drink') subtypes = [FOOD_AND_DRINK_TYPES.get(tag('amenity')) ?? ''].filter(Boolean);
+    if (query.category.id === 'recycling') subtypes = [RECYCLING_TYPES.get(tag('recycling_type')) ?? ''].filter(Boolean);
     const id = `${type}/${data.osm_id}`;
     places.set(id, {
       id, lat, lon, distance,
       osmUrl: `https://www.openstreetmap.org/${id}`,
       name: tag('name:es') || tag('name') || tag('brand') || tag('operator') || `${query.category.singular} sin nombre`,
       address: tag('addr:full') || [street, tag('addr:city')].filter(Boolean).join(', '),
-      typeLabel, tags,
+      subtypes, tags,
     });
   }
   return [...places.values()].sort((a, b) => a.distance - b.distance || a.name.localeCompare(b.name, 'es'));

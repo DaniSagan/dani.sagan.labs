@@ -5,6 +5,17 @@
   font:500 .9rem/1.5 system-ui,sans-serif;
 }
 .nearby-header{display:flex;justify-content:space-between;align-items:flex-start;gap:.8rem;margin-bottom:1.15rem}
+.header-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:.5rem}
+.nearby .fullscreen-button{font-size:.8rem}
+.nearby.expanded,.nearby:fullscreen{
+  display:flex;flex-direction:column;box-sizing:border-box;overflow:clip;
+  padding:clamp(.4rem,1.2vw,1rem);background:var(--surface);
+}
+.nearby.expanded:not(:fullscreen){position:fixed;inset:0;z-index:1100}
+.nearby.expanded .nearby-header{align-items:center;margin-bottom:.5rem}
+.nearby.expanded h1{font-size:clamp(1.35rem,3vw,2rem)}
+.nearby.expanded .nearby-header p,.nearby.expanded .nearby-note{display:none}
+.nearby.expanded .search-panel{flex:none;max-height:40%;overflow:auto;gap:.45rem;padding:.45rem}
 .nearby h1,.nearby h2,.nearby p{margin:0;color:inherit}
 .nearby strong{color:inherit}
 .nearby h1{font-size:clamp(2rem,4.8vw,3.8rem);line-height:1.04;letter-spacing:-.055em}
@@ -38,7 +49,12 @@
 .sr-only{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(max-width:670px){
   .nearby-header{flex-wrap:wrap}
+  .header-actions{justify-content:flex-start}
+  .nearby.expanded .provider,.nearby.expanded .quick-controls{display:none}
   .search-fields{grid-template-columns:minmax(0,1.6fr) minmax(4.4rem,.7fr)}
   .search-fields .primary{grid-column:1/-1}
   .nearby .chip{min-height:44px}
+}
+@media(max-height:560px){
+  .nearby.expanded .quick-controls{display:none}
 }
